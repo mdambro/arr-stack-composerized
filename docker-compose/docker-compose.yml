@@ -1,0 +1,180 @@
+version: '3.8'
+
+services:
+  # --- ACCESO REMOTO SEGURO ---
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    env_file:
+      - .env
+    command: tunnel --no-autoupdate run
+
+  # --- SERVIDORES MULTIMEDIA Y LECTURA ---
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - jellyfin_config:/config
+      - arr_data:/data
+    ports:
+      - 8096:8096
+
+  grimmory:
+    image: ghcr.io/daemonless/grimmory:latest
+    container_name: grimmory
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - grimmory_config:/app/data
+      - arr_data:/data
+      - grimmory_bookdrop:/bookdrop
+    ports:
+      - 6060:6060
+    depends_on:
+      - grimmory-db
+
+  # --- AUTOMATIZACIÓN DE LIBROS ---
+  lazylibrarian:
+    image: lscr.io/linuxserver/lazylibrarian:latest
+    container_name: lazylibrarian
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - lazylibrarian_config:/config
+      - arr_data:/data
+    ports:
+      - 5299:5299
+
+  # --- LOS GESTORES *ARR MULTIMEDIA ---
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - sonarr_config:/config
+      - arr_data:/data
+    ports:
+      - 8989:8989
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - radarr_config:/config
+      - arr_data:/data
+    ports:
+      - 7878:7878
+
+  dispatcharr:
+    image: ghcr.io/dispatcharr/dispatcharr:latest
+    container_name: dispatcharr
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - dispatcharr_config:/config
+    ports:
+      - 9191:9191
+
+  # --- INFRAESTRUCTURA Y EXTRAS ---
+  grimmory-db:
+    image: lscr.io/linuxserver/mariadb:latest
+    container_name: grimmory-db
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - grimmory_db_config:/config
+    ports:
+      - 3306:3306
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - prowlarr_config:/config
+    ports:
+      - 9696:9696
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - bazarr_config:/config
+      - arr_data:/data
+    ports:
+      - 6767:6767
+
+  jellyseerr:
+    image: fallenbagel/jellyseerr:latest
+    container_name: jellyseerr
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - jellyseerr_config:/app/config
+    ports:
+      - 5055:5055
+
+  # --- CLIENTE DE DESCARGAS ---
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - qbittorrent_config:/config
+      - arr_data:/data
+    ports:
+      - 8080:8080
+      - 6881:6881
+      - 6881:6881/udp
+
+# ==============================================================================
+# DECLARACIÓN DE VOLÚMENES NOMBRADOS CON TU SINTAXIS
+# ==============================================================================
+volumes:
+  arr_data:
+    name: arr_data_volume
+  jellyfin_config:
+    name: jellyfin_config_volume
+  grimmory_config:
+    name: grimmory_config_volume
+  grimmory_bookdrop:
+    name: grimmory_bookdrop_volume
+  lazylibrarian_config:
+    name: lazylibrarian_config_volume
+  sonarr_config:
+    name: sonarr_config_volume
+  radarr_config:
+    name: radarr_config_volume
+  dispatcharr_config:
+    name: dispatcharr_config_volume
+  grimmory_db_config:
+    name: grimmory_db_config_volume
+  prowlarr_config:
+    name: prowlarr_config_volume
+  bazarr_config:
+    name: bazarr_config_volume
+  jellyseerr_config:
+    name: jellyseerr_config_volume
+  qbittorrent_config:
+    name: qbittorrent_config_volume
